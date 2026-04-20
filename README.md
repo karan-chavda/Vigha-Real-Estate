@@ -91,10 +91,15 @@ vigha/
 - Eclipse IDE (or IntelliJ)
 
 ### Step 1: Database Setup
-```sql
--- Run in MySQL
-source src/main/resources/db/schema.sql
+Import the `vigha_db.sql` file located in the project root to set up the database schema and seed data:
+```bash
+# Option A — MySQL Command Line
+mysql -u root -p < vigha_db.sql
+
+# Option B — MySQL Workbench / phpMyAdmin
+# Open vigha_db.sql and run it (File → Open SQL Script → Execute)
 ```
+> **Note:** This will create the `vigha_db` database with all required tables and seed data. Make sure MySQL is running before importing.
 
 ### Step 2: Configure Database Connection
 Edit `src/main/java/com/vigha/util/DBUtil.java`:

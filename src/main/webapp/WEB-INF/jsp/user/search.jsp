@@ -82,8 +82,8 @@
                     <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Land Type</label>
                     <select id="filterLandType" class="w-full input-field text-sm py-2.5">
                         <option value="0">All Types</option>
-                        <c:forEach var="lt" items="${landTypes}">
-                            <option value="${lt.itemId}" ${lt.itemId == selectedLandType ? 'selected' : ''}>${lt.name}</option>
+                        <c:forEach var="landType" items="${landTypes}">
+                            <option value="${landType.itemId}" ${landType.itemId == selectedLandType ? 'selected' : ''}>${landType.name}</option>
                         </c:forEach>
                     </select>
                 </div>
@@ -97,11 +97,11 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Min Price (₹)</label>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Min Price</label>
                     <input id="filterMinPrice" type="number" class="w-full input-field text-sm py-2.5" placeholder="No min" value="${minPrice != null ? minPrice : ''}"/>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Max Price (₹)</label>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Max Price</label>
                     <input id="filterMaxPrice" type="number" class="w-full input-field text-sm py-2.5" placeholder="No max" value="${maxPrice != null ? maxPrice : ''}"/>
                 </div>
             </div>
@@ -116,8 +116,8 @@
     <c:if test="${selectedLandType > 0 || selectedDistrict > 0 || minPrice != null || maxPrice != null}">
     <div class="flex flex-wrap gap-2 mb-4 animate-fade-in">
         <c:if test="${selectedLandType > 0}">
-            <c:forEach var="lt" items="${landTypes}"><c:if test="${lt.itemId == selectedLandType}">
-                <span class="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-bold">${lt.name}
+            <c:forEach var="landType" items="${landTypes}"><c:if test="${landType.itemId == selectedLandType}">
+                <span class="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-bold">${landType.name}
                     <a href="javascript:removeFilter('landType')" class="hover:text-red-500"><span class="material-symbols-outlined text-sm">close</span></a>
                 </span>
             </c:if></c:forEach>
@@ -130,12 +130,12 @@
             </c:if></c:forEach>
         </c:if>
         <c:if test="${minPrice != null}">
-            <span class="inline-flex items-center gap-1 px-3 py-1 bg-accent/10 text-amber-700 rounded-lg text-xs font-bold">Min ₹<fmt:formatNumber value="${minPrice}" pattern="#,##0"/>
+            <span class="inline-flex items-center gap-1 px-3 py-1 bg-accent/10 text-amber-700 rounded-lg text-xs font-bold">Min <fmt:formatNumber value="${minPrice}" pattern="#,##0"/>
                 <a href="javascript:removeFilter('minPrice')" class="hover:text-red-500"><span class="material-symbols-outlined text-sm">close</span></a>
             </span>
         </c:if>
         <c:if test="${maxPrice != null}">
-            <span class="inline-flex items-center gap-1 px-3 py-1 bg-accent/10 text-amber-700 rounded-lg text-xs font-bold">Max ₹<fmt:formatNumber value="${maxPrice}" pattern="#,##0"/>
+            <span class="inline-flex items-center gap-1 px-3 py-1 bg-accent/10 text-amber-700 rounded-lg text-xs font-bold">Max <fmt:formatNumber value="${maxPrice}" pattern="#,##0"/>
                 <a href="javascript:removeFilter('maxPrice')" class="hover:text-red-500"><span class="material-symbols-outlined text-sm">close</span></a>
             </span>
         </c:if>
@@ -166,14 +166,12 @@
                             </div>
                             <div class="p-4">
                                 <h3 class="font-bold text-slate-800 dark:text-white truncate">${p.propertyName}</h3>
-                                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1 truncate">
                                     <span class="material-symbols-outlined text-[14px]">location_on</span>
-                                    ${not empty p.villageName ? p.villageName : ''}<c:if test="${not empty p.districtName}">, ${p.districtName}</c:if>
+                                    ${p.locationDisplay}
                                 </p>
                                 <!-- Price Display -->
-                                <c:if test="${not empty p.areas && p.areas[0].totalPrice > 0}">
-                                    <p class="text-base font-extrabold text-primary mt-2">₹<fmt:formatNumber value="${p.areas[0].totalPrice}" pattern="#,##,##0"/></p>
-                                </c:if>
+                                <p class="text-base font-extrabold text-primary mt-2">${p.formattedPrice}</p>
                                 <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                                     <div class="flex items-center gap-1.5">
                                         <div class="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center text-[9px] font-bold text-primary">${p.ownerInitials}</div>

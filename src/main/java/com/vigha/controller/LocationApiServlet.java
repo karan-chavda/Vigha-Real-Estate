@@ -21,17 +21,33 @@ public class LocationApiServlet extends HttpServlet {
         String path = req.getPathInfo();
         List<DropdownItem> result = null;
 
-        if ("/states".equals(path)) {
-            result = locationDAO.getStates();
-        } else if ("/districts".equals(path)) {
+        if ("/countries".equals(path)) {
+            result = locationDAO.getCountries();
+        } else if ("/states".equals(path)) {
+            int countryId = parseInt(req.getParameter("countryId"));
+            result = locationDAO.getStatesByCountry(countryId);
+        } else if ("/cities".equals(path)) {
+            int spId = parseInt(req.getParameter("spId"));
+            result = locationDAO.getCitiesByState(spId);
+        } else if ("/localities".equals(path)) {
+            int cityId = parseInt(req.getParameter("cityId"));
+            result = locationDAO.getLocalitiesByCity(cityId);
+        } else if ("/currency".equals(path)) {
+            int countryId = parseInt(req.getParameter("countryId"));
+            String currency = locationDAO.getCurrencyByCountry(countryId);
+            resp.getWriter().write("{\"currency\":\"" + currency + "\"}");
+            return;
+        }
+        // Backward-compatible routes
+        else if ("/districts".equals(path)) {
             int stateId = parseInt(req.getParameter("stateId"));
-            result = locationDAO.getDistrictsByState(stateId);
+            result = locationDAO.getStatesByCountry(stateId);
         } else if ("/talukas".equals(path)) {
             int districtId = parseInt(req.getParameter("districtId"));
-            result = locationDAO.getTalukasByDistrict(districtId);
+            result = locationDAO.getCitiesByState(districtId);
         } else if ("/villages".equals(path)) {
             int talukaId = parseInt(req.getParameter("talukaId"));
-            result = locationDAO.getVillagesByTaluka(talukaId);
+            result = locationDAO.getLocalitiesByCity(talukaId);
         }
 
         if (result != null) {

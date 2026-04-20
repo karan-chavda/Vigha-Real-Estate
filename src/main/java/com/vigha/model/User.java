@@ -12,6 +12,7 @@ public class User {
     private int roleId;
     private String roleName;
     private String preferredLang;
+    private String preferredTheme;
     private String status;
     private String aadhaarLast4;
     private String profileImage;
@@ -49,6 +50,8 @@ public class User {
     public void setRoleName(String roleName) { this.roleName = roleName; }
     public String getPreferredLang() { return preferredLang; }
     public void setPreferredLang(String preferredLang) { this.preferredLang = preferredLang; }
+    public String getPreferredTheme() { return preferredTheme; }
+    public void setPreferredTheme(String preferredTheme) { this.preferredTheme = preferredTheme; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getAadhaarLast4() { return aadhaarLast4; }

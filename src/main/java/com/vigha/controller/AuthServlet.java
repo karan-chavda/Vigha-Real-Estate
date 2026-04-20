@@ -3,6 +3,7 @@ package com.vigha.controller;
 import com.vigha.model.User;
 import com.vigha.service.UserService;
 import com.vigha.service.ActivityLogService;
+import com.vigha.dao.LoginAttemptDAO;
 import com.vigha.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,6 +14,10 @@ import java.io.IOException;
 public class AuthServlet extends HttpServlet {
     private final UserService userService = new UserService();
     private final ActivityLogService activityLog = new ActivityLogService();
+    private final LoginAttemptDAO loginAttemptDAO = new LoginAttemptDAO();
+
+    private static final int MAX_ATTEMPTS = 5;
+    private static final int LOCKOUT_MINUTES = 15;
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -26,6 +31,20 @@ public class AuthServlet extends HttpServlet {
         if ("login".equals(action)) {
             String email = ValidationUtil.trim(req.getParameter("email"));
             String password = req.getParameter("password");
+            String clientIp = getClientIp(req);
+
+            // Rate limiting check (non-fatal if table missing)
+            int failedAttempts = 0;
+            try {
+                failedAttempts = loginAttemptDAO.countFailedAttempts(clientIp, LOCKOUT_MINUTES);
+            } catch (Exception ignored) { }
+
+            if (failedAttempts >= MAX_ATTEMPTS) {
+                req.setAttribute("error", "Too many failed attempts. Please try again in " + LOCKOUT_MINUTES + " minutes.");
+                req.setAttribute("isLogin", true);
+                req.getRequestDispatcher("/WEB-INF/jsp/onboarding/auth.jsp").forward(req, resp);
+                return;
+            }
 
             if (!ValidationUtil.isValidEmail(email)) {
                 req.setAttribute("error", "Please enter a valid email address");
@@ -42,19 +61,39 @@ public class AuthServlet extends HttpServlet {
                     req.getRequestDispatcher("/WEB-INF/jsp/onboarding/auth.jsp").forward(req, resp);
                     return;
                 }
+                // Record successful login (non-fatal)
+                try { loginAttemptDAO.recordAttempt(clientIp, email, true); } catch (Exception ignored) { }
+
                 HttpSession session = req.getSession();
                 session.setAttribute("loggedInUser", user);
                 session.setMaxInactiveInterval(30 * 60); // 30 min timeout
-                userService.updateLastLogin(user.getUserId());
-                activityLog.log(user.getUserId(), "LOGIN", "Logged in successfully", req);
+
+                // Remember me functionality
+                String rememberMe = req.getParameter("rememberMe");
+                if ("on".equals(rememberMe) || "true".equals(rememberMe)) {
+                    session.setMaxInactiveInterval(7 * 24 * 60 * 60); // 7 days
+                }
+
+                try { userService.updateLastLogin(user.getUserId()); } catch (Exception ignored) { }
+                try { activityLog.log(user.getUserId(), "LOGIN", "Logged in successfully", req); } catch (Exception ignored) { }
+
                 if (user.getRoleId() == 3) {
                     resp.sendRedirect(req.getContextPath() + "/admin/dashboard");
                 } else {
                     resp.sendRedirect(req.getContextPath() + "/user/dashboard");
                 }
             } else {
-                activityLog.log(0, "LOGIN_FAILED", "Failed login attempt for: " + email, req);
-                req.setAttribute("error", "Invalid email or password");
+                // Record failed attempt (non-fatal)
+                try { loginAttemptDAO.recordAttempt(clientIp, email, false); } catch (Exception ignored) { }
+                try { activityLog.log(0, "LOGIN_FAILED", "Failed login attempt for: " + email, req); } catch (Exception ignored) { }
+
+                int remaining = MAX_ATTEMPTS - failedAttempts - 1;
+                String errorMsg = "Invalid email or password";
+                if (remaining <= 2 && remaining > 0) {
+                    errorMsg += ". " + remaining + " attempt(s) remaining before lockout.";
+                }
+
+                req.setAttribute("error", errorMsg);
                 req.setAttribute("isLogin", true);
                 req.getRequestDispatcher("/WEB-INF/jsp/onboarding/auth.jsp").forward(req, resp);
             }
@@ -70,7 +109,7 @@ public class AuthServlet extends HttpServlet {
             if (!ValidationUtil.isNotEmpty(firstName)) errors.append("First name is required. ");
             if (!ValidationUtil.isNotEmpty(lastName)) errors.append("Last name is required. ");
             if (!ValidationUtil.isValidEmail(email)) errors.append("Valid email is required. ");
-            if (!ValidationUtil.isValidPassword(password)) errors.append("Password must be at least 6 characters. ");
+            if (!ValidationUtil.isValidPassword(password)) errors.append("Password must be at least 8 characters with 1 uppercase and 1 digit. ");
             if (!ValidationUtil.isValidMobile(mobile)) errors.append("Mobile must be 10 digits. ");
 
             if (errors.length() > 0) {
@@ -104,6 +143,7 @@ public class AuthServlet extends HttpServlet {
                 user.setRoleName(isBroker ? "BROKER" : "USER");
                 user.setStatus("ACTIVE");
                 req.getSession().setAttribute("loggedInUser", user);
+                req.getSession().setAttribute("flash", "Welcome to Vigha! Your account has been created successfully.");
                 activityLog.log(userId, "REGISTER", "New user registered: " + email, req);
                 resp.sendRedirect(req.getContextPath() + "/user/dashboard");
             } else {
@@ -112,5 +152,11 @@ public class AuthServlet extends HttpServlet {
                 req.getRequestDispatcher("/WEB-INF/jsp/onboarding/auth.jsp").forward(req, resp);
             }
         }
+    }
+
+    private String getClientIp(HttpServletRequest req) {
+        String ip = req.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isEmpty()) ip = req.getRemoteAddr();
+        return ip;
     }
 }

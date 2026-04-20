@@ -12,15 +12,17 @@ public class BuyRequirement {
     private String preferredName;
     private String targetZone;
     private String additionalRequirements;
-    private int stateId;
-    private int districtId;
-    private int talukaId;
-    private int villageId;
-    private String stateName, districtName, talukaName, villageName;
+    // Global location
+    private int countryId;
+    private int spId;
+    private int cityId;
+    private int localityId;
+    private String countryName, spName, cityName, localityName;
     private int areaUnitId;
     private String areaUnitName;
     private double minArea;
     private double maxArea;
+    private String currencyCode;
     private double minBudget;
     private double maxBudget;
     private int roadTypeId;
@@ -45,22 +47,41 @@ public class BuyRequirement {
     public void setTargetZone(String targetZone) { this.targetZone = targetZone; }
     public String getAdditionalRequirements() { return additionalRequirements; }
     public void setAdditionalRequirements(String additionalRequirements) { this.additionalRequirements = additionalRequirements; }
-    public int getStateId() { return stateId; }
-    public void setStateId(int stateId) { this.stateId = stateId; }
-    public int getDistrictId() { return districtId; }
-    public void setDistrictId(int districtId) { this.districtId = districtId; }
-    public int getTalukaId() { return talukaId; }
-    public void setTalukaId(int talukaId) { this.talukaId = talukaId; }
-    public int getVillageId() { return villageId; }
-    public void setVillageId(int villageId) { this.villageId = villageId; }
-    public String getStateName() { return stateName; }
-    public void setStateName(String s) { this.stateName = s; }
-    public String getDistrictName() { return districtName; }
-    public void setDistrictName(String s) { this.districtName = s; }
-    public String getTalukaName() { return talukaName; }
-    public void setTalukaName(String s) { this.talukaName = s; }
-    public String getVillageName() { return villageName; }
-    public void setVillageName(String s) { this.villageName = s; }
+    // Global location
+    public int getCountryId() { return countryId; }
+    public void setCountryId(int countryId) { this.countryId = countryId; }
+    public int getSpId() { return spId; }
+    public void setSpId(int spId) { this.spId = spId; }
+    public int getCityId() { return cityId; }
+    public void setCityId(int cityId) { this.cityId = cityId; }
+    public int getLocalityId() { return localityId; }
+    public void setLocalityId(int localityId) { this.localityId = localityId; }
+    public String getCountryName() { return countryName; }
+    public void setCountryName(String s) { this.countryName = s; }
+    public String getSpName() { return spName; }
+    public void setSpName(String s) { this.spName = s; }
+    public String getCityName() { return cityName; }
+    public void setCityName(String s) { this.cityName = s; }
+    public String getLocalityName() { return localityName; }
+    public void setLocalityName(String s) { this.localityName = s; }
+    // Backward compatibility
+    public int getStateId() { return spId; }
+    public void setStateId(int id) { this.spId = id; }
+    public String getStateName() { return spName; }
+    public void setStateName(String s) { this.spName = s; }
+    public int getDistrictId() { return cityId; }
+    public void setDistrictId(int id) { this.cityId = id; }
+    public String getDistrictName() { return cityName; }
+    public void setDistrictName(String s) { this.cityName = s; }
+    public int getTalukaId() { return localityId; }
+    public void setTalukaId(int id) { this.localityId = id; }
+    public String getTalukaName() { return localityName; }
+    public void setTalukaName(String s) { this.localityName = s; }
+    public int getVillageId() { return 0; }
+    public void setVillageId(int id) { }
+    public String getVillageName() { return null; }
+    public void setVillageName(String s) { }
+
     public int getAreaUnitId() { return areaUnitId; }
     public void setAreaUnitId(int areaUnitId) { this.areaUnitId = areaUnitId; }
     public String getAreaUnitName() { return areaUnitName; }
@@ -69,6 +90,8 @@ public class BuyRequirement {
     public void setMinArea(double minArea) { this.minArea = minArea; }
     public double getMaxArea() { return maxArea; }
     public void setMaxArea(double maxArea) { this.maxArea = maxArea; }
+    public String getCurrencyCode() { return currencyCode; }
+    public void setCurrencyCode(String currencyCode) { this.currencyCode = currencyCode; }
     public double getMinBudget() { return minBudget; }
     public void setMinBudget(double minBudget) { this.minBudget = minBudget; }
     public double getMaxBudget() { return maxBudget; }

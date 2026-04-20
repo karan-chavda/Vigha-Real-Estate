@@ -11,26 +11,27 @@ public class BuyRequirementDAO {
 
     public int create(BuyRequirement b) {
         String sql = "INSERT INTO buy_requirements (user_id, land_type_id, preferred_name, target_zone, additional_requirements, " +
-                "state_id, district_id, taluka_id, village_id, area_unit_id, min_area, max_area, min_budget, max_budget, " +
-                "road_type_id, notes_for_broker, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                "country_id, sp_id, city_id, locality_id, area_unit_id, min_area, max_area, currency_code, min_budget, max_budget, " +
+                "road_type_id, notes_for_broker, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, b.getUserId());
             setNullableInt(ps, 2, b.getLandTypeId());
             ps.setString(3, b.getPreferredName());
             ps.setString(4, b.getTargetZone());
             ps.setString(5, b.getAdditionalRequirements());
-            setNullableInt(ps, 6, b.getStateId());
-            setNullableInt(ps, 7, b.getDistrictId());
-            setNullableInt(ps, 8, b.getTalukaId());
-            setNullableInt(ps, 9, b.getVillageId());
+            setNullableInt(ps, 6, b.getCountryId());
+            setNullableInt(ps, 7, b.getSpId());
+            setNullableInt(ps, 8, b.getCityId());
+            setNullableInt(ps, 9, b.getLocalityId());
             setNullableInt(ps, 10, b.getAreaUnitId());
             ps.setDouble(11, b.getMinArea());
             ps.setDouble(12, b.getMaxArea());
-            ps.setDouble(13, b.getMinBudget());
-            ps.setDouble(14, b.getMaxBudget());
-            setNullableInt(ps, 15, b.getRoadTypeId());
-            ps.setString(16, b.getNotesForBroker());
-            ps.setString(17, "ACTIVE");
+            ps.setString(13, b.getCurrencyCode() != null ? b.getCurrencyCode() : "INR");
+            ps.setDouble(14, b.getMinBudget());
+            ps.setDouble(15, b.getMaxBudget());
+            setNullableInt(ps, 16, b.getRoadTypeId());
+            ps.setString(17, b.getNotesForBroker());
+            ps.setString(18, "ACTIVE");
             ps.executeUpdate();
             ResultSet rs = ps.getGeneratedKeys();
             if (rs.next()) return rs.getInt(1);
@@ -40,7 +41,10 @@ public class BuyRequirementDAO {
 
     public void saveFeatures(int reqId, List<Integer> featureIds) {
         try (Connection conn = DBUtil.getConnection()) {
-            conn.prepareStatement("DELETE FROM buy_requirement_features WHERE requirement_id = " + reqId).executeUpdate();
+            try (PreparedStatement del = conn.prepareStatement("DELETE FROM buy_requirement_features WHERE requirement_id = ?")) {
+                del.setInt(1, reqId);
+                del.executeUpdate();
+            }
             String sql = "INSERT INTO buy_requirement_features (requirement_id, feature_id) VALUES (?,?)";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 for (int fid : featureIds) {
@@ -91,13 +95,14 @@ public class BuyRequirementDAO {
         b.setPreferredName(rs.getString("preferred_name"));
         b.setTargetZone(rs.getString("target_zone"));
         b.setAdditionalRequirements(rs.getString("additional_requirements"));
-        b.setStateId(rs.getInt("state_id"));
-        b.setDistrictId(rs.getInt("district_id"));
-        b.setTalukaId(rs.getInt("taluka_id"));
-        b.setVillageId(rs.getInt("village_id"));
+        b.setCountryId(rs.getInt("country_id"));
+        b.setSpId(rs.getInt("sp_id"));
+        b.setCityId(rs.getInt("city_id"));
+        b.setLocalityId(rs.getInt("locality_id"));
         b.setAreaUnitId(rs.getInt("area_unit_id"));
         b.setMinArea(rs.getDouble("min_area"));
         b.setMaxArea(rs.getDouble("max_area"));
+        try { b.setCurrencyCode(rs.getString("currency_code")); } catch (Exception ignored) {}
         b.setMinBudget(rs.getDouble("min_budget"));
         b.setMaxBudget(rs.getDouble("max_budget"));
         b.setRoadTypeId(rs.getInt("road_type_id"));

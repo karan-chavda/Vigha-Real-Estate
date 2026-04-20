@@ -62,6 +62,23 @@ public class AdminPropertyFormServlet extends HttpServlet {
         p.setVillageId(parseInt(req.getParameter("villageId")));
         p.setStatus(req.getParameter("status") != null ? req.getParameter("status") : "ACTIVE");
 
+        // Currency
+        String currencyParts = req.getParameter("currencyCode");
+        if (currencyParts != null && currencyParts.contains("|")) {
+            String[] cp = currencyParts.split("\\|");
+            p.setCurrencyCode(cp[0]);
+            p.setCurrencySymbol(cp[1]);
+        } else {
+            p.setCurrencyCode(currencyParts != null ? currencyParts : "INR");
+            p.setCurrencySymbol("₹");
+        }
+
+        // Asking Price
+        String askingPriceStr = req.getParameter("askingPrice");
+        if (askingPriceStr != null && !askingPriceStr.isEmpty()) {
+            p.setAskingPrice(parseDouble(askingPriceStr));
+        }
+
         int propId = isUpdate ? p.getPropertyId() : 0;
         
         if (isUpdate) {

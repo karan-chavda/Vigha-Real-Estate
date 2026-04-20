@@ -4,6 +4,7 @@ import com.vigha.dao.PropertyDAO;
 import com.vigha.model.Property;
 import com.vigha.model.PropertyArea;
 import java.util.List;
+import java.util.Set;
 
 public class PropertyService {
     private final PropertyDAO dao = new PropertyDAO();
@@ -24,4 +25,12 @@ public class PropertyService {
     public void saveImage(int propertyId, String imagePath, boolean isPrimary) { dao.saveImage(propertyId, imagePath, isPrimary); }
     public List<String> getImages(int propertyId) { return dao.getImages(propertyId); }
     public void deleteImages(int propertyId) { dao.deleteImages(propertyId); }
+
+    // New methods for advanced features
+    public List<Property> findByIds(Set<Integer> ids) { return dao.findByIds(ids); }
+    public boolean updateStatus(int propertyId, String status) { return dao.updateStatus(propertyId, status); }
+    public List<Property> getRecentlyViewed(int userId, int limit) { return dao.getRecentlyViewed(userId, limit); }
+    public void recordRecentlyViewed(int userId, int propertyId) { dao.recordRecentlyViewed(userId, propertyId); }
+    public void incrementViewCount(int propertyId) { dao.incrementViewCount(propertyId); }
 }
+

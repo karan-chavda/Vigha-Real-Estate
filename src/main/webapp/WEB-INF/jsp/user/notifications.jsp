@@ -13,7 +13,7 @@
             <span class="material-symbols-outlined text-primary text-2xl">notifications</span> Notifications
         </h1>
         <c:if test="${unreadCount > 0}">
-            <form method="post"><button name="action" value="markAllRead" class="text-xs font-bold text-primary hover:underline">Mark all read</button></form>
+            <form method="post"><input type="hidden" name="_csrf" value="${_csrf}"/><button name="action" value="markAllRead" class="text-xs font-bold text-primary hover:underline">Mark all read</button></form>
         </c:if>
     </div>
     <c:choose>

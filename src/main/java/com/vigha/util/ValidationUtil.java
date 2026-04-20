@@ -12,7 +12,9 @@ public class ValidationUtil {
     }
 
     public static boolean isValidPassword(String password) {
-        return password != null && password.length() >= 6;
+        return password != null && password.length() >= 8
+                && password.matches(".*[A-Z].*")
+                && password.matches(".*\\d.*");
     }
 
     public static boolean isValidMobile(String mobile) {

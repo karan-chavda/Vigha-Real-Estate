@@ -15,6 +15,7 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${editUser != null ? 'Update user details below.' : 'Fill in the details to create a new user.'}</p>
         </div>
         <form action="${pageContext.request.contextPath}/admin/users" method="post">
+            <input type="hidden" name="_csrf" value="${_csrf}"/>
             <input type="hidden" name="action" value="${editUser != null ? 'update' : 'create'}"/>
             <c:if test="${editUser != null}">
                 <input type="hidden" name="userId" value="${editUser.userId}"/>

@@ -23,6 +23,7 @@
         </div>
         
         <form action="${pageContext.request.contextPath}/admin/properties/form" method="post" id="propertyForm">
+            <input type="hidden" name="_csrf" value="${_csrf}"/>
             <c:if test="${isEdit}">
                 <input type="hidden" name="propertyId" value="${property.propertyId}" />
             </c:if>
@@ -114,6 +115,24 @@
                 <!-- Section: Area & Pricing -->
                 <section>
                     <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-4 border-b border-slate-100 dark:border-slate-800 pb-2">Area & Pricing</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="space-y-2">
+                            <label class="block text-sm font-bold text-slate-700 dark:text-slate-300">Currency</label>
+                            <select name="currencyCode" id="adminCurrencyCode" class="w-full rounded-xl border-slate-200 dark:bg-slate-800" onchange="updateAdminCurrLabel()">
+                                <option value="INR|₹" ${property.currencyCode == 'INR' || !isEdit ? 'selected' : ''}>🇮🇳 INR (₹)</option>
+                                <option value="USD|$" ${property.currencyCode == 'USD' ? 'selected' : ''}>🇺🇸 USD ($)</option>
+                                <option value="GBP|£" ${property.currencyCode == 'GBP' ? 'selected' : ''}>🇬🇧 GBP (£)</option>
+                                <option value="EUR|€" ${property.currencyCode == 'EUR' ? 'selected' : ''}>🇪🇺 EUR (€)</option>
+                                <option value="AED|د.إ" ${property.currencyCode == 'AED' ? 'selected' : ''}>🇦🇪 AED (د.إ)</option>
+                                <option value="CAD|C$" ${property.currencyCode == 'CAD' ? 'selected' : ''}>🇨🇦 CAD (C$)</option>
+                                <option value="AUD|A$" ${property.currencyCode == 'AUD' ? 'selected' : ''}>🇦🇺 AUD (A$)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-bold text-slate-700 dark:text-slate-300">Asking Price</label>
+                            <input type="number" name="askingPrice" value="${isEdit ? property.askingPrice : ''}" step="1" min="0" class="w-full rounded-xl border-slate-200 dark:bg-slate-800 dark:border-slate-700 focus:ring-primary focus:border-primary" placeholder="Total asking price"/>
+                        </div>
+                    </div>
                     <div id="areasContainer" class="space-y-4">
                         <c:choose>
                             <c:when test="${isEdit && not empty property.areas}">
@@ -132,7 +151,7 @@
                                             <input type="number" step="0.01" name="areaValue" value="${a.areaValue}" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
                                         </div>
                                         <div class="space-y-2">
-                                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit (₹)</label>
+                                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit</label>
                                             <input type="number" step="0.01" name="pricePerUnit" value="${a.pricePerUnit}" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
                                         </div>
                                         <button type="button" class="px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors border border-transparent font-medium" onclick="this.closest('.area-row').remove()">Remove</button>
@@ -152,7 +171,7 @@
                                         <input type="number" step="0.01" name="areaValue" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
                                     </div>
                                     <div class="space-y-2">
-                                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit (₹)</label>
+                                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit</label>
                                         <input type="number" step="0.01" name="pricePerUnit" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
                                     </div>
                                     <button type="button" class="px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors border border-transparent font-medium" onclick="this.closest('.area-row').remove()">Remove</button>
@@ -242,7 +261,7 @@ function addAreaRow() {
                 <input type="number" step="0.01" name="areaValue" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
             </div>
             <div class="space-y-2">
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit (₹)</label>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-400">Price Per Unit</label>
                 <input type="number" step="0.01" name="pricePerUnit" class="w-full rounded-lg border-slate-200 dark:bg-slate-800 text-sm" required/>
             </div>
             <button type="button" class="px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors border border-transparent font-medium" onclick="this.closest('.area-row').remove()">Remove</button>

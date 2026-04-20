@@ -11,23 +11,24 @@ import java.util.List;
 public class SearchDAO {
 
     private static final String BASE_SELECT =
-            "SELECT p.*, lt.type_name, s.state_name, d.district_name, t.taluka_name, v.village_name, " +
+            "SELECT p.*, lt.type_name, " +
+            "co.country_name, sp.sp_name, ci.city_name, lo.locality_name, " +
             "CONCAT(u.first_name,' ',u.last_name) as owner_name, " +
             "(SELECT MIN(pi.image_path) FROM property_images pi WHERE pi.property_id = p.property_id) as primary_image, " +
-            "(SELECT SUM(pa.total_price) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_price, " +
+            "(SELECT SUM(pa.total_price) FROM property_areas pa WHERE pa.property_id = p.property_id) as area_total_price, " +
             "(SELECT SUM(pa.area_value) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_area " +
             "FROM properties p " +
             "JOIN land_types lt ON p.land_type_id = lt.land_type_id " +
             "JOIN users u ON p.user_id = u.user_id " +
-            "LEFT JOIN states s ON p.state_id = s.state_id " +
-            "LEFT JOIN districts d ON p.district_id = d.district_id " +
-            "LEFT JOIN talukas t ON p.taluka_id = t.taluka_id " +
-            "LEFT JOIN villages v ON p.village_id = v.village_id ";
+            "LEFT JOIN countries co ON p.country_id = co.country_id " +
+            "LEFT JOIN states_provinces sp ON p.sp_id = sp.sp_id " +
+            "LEFT JOIN cities ci ON p.city_id = ci.city_id " +
+            "LEFT JOIN localities lo ON p.locality_id = lo.locality_id ";
 
     /**
-     * Full search with keyword + filters (land type, district, price range)
+     * Full search with keyword + filters (land type, city, price range)
      */
-    public List<Property> search(String keyword, String sortBy, int landTypeId, int districtId,
+    public List<Property> search(String keyword, String sortBy, int landTypeId, int cityId,
                                   double minPrice, double maxPrice, int limit, int offset) {
         List<Property> list = new ArrayList<>();
         StringBuilder sql = new StringBuilder(BASE_SELECT);
@@ -38,8 +39,8 @@ public class SearchDAO {
         // Keyword search
         if (keyword != null && !keyword.trim().isEmpty()) {
             String kw = "%" + keyword.trim() + "%";
-            sql.append("AND (p.property_name LIKE ? OR p.description LIKE ? OR v.village_name LIKE ? OR d.district_name LIKE ? OR lt.type_name LIKE ? OR s.state_name LIKE ?) ");
-            for (int i = 0; i < 6; i++) params.add(kw);
+            sql.append("AND (p.property_name LIKE ? OR p.description LIKE ? OR ci.city_name LIKE ? OR co.country_name LIKE ? OR lt.type_name LIKE ? OR sp.sp_name LIKE ? OR lo.locality_name LIKE ? OR p.address_line LIKE ?) ");
+            for (int i = 0; i < 8; i++) params.add(kw);
         }
 
         // Filter: land type
@@ -48,25 +49,25 @@ public class SearchDAO {
             params.add(landTypeId);
         }
 
-        // Filter: district
-        if (districtId > 0) {
-            sql.append("AND p.district_id = ? ");
-            params.add(districtId);
+        // Filter: city
+        if (cityId > 0) {
+            sql.append("AND p.city_id = ? ");
+            params.add(cityId);
         }
 
-        // Filter: price range (using HAVING would be complex, use subquery)
+        // Filter: price range (on asking_price)
         if (minPrice > 0) {
-            sql.append("AND (SELECT COALESCE(SUM(pa2.total_price),0) FROM property_areas pa2 WHERE pa2.property_id = p.property_id) >= ? ");
+            sql.append("AND p.asking_price >= ? ");
             params.add(minPrice);
         }
         if (maxPrice > 0) {
-            sql.append("AND (SELECT COALESCE(SUM(pa2.total_price),0) FROM property_areas pa2 WHERE pa2.property_id = p.property_id) <= ? ");
+            sql.append("AND p.asking_price <= ? ");
             params.add(maxPrice);
         }
 
         // Sort
-        if ("price_asc".equals(sortBy)) sql.append("ORDER BY total_price ASC ");
-        else if ("price_desc".equals(sortBy)) sql.append("ORDER BY total_price DESC ");
+        if ("price_asc".equals(sortBy)) sql.append("ORDER BY p.asking_price ASC ");
+        else if ("price_desc".equals(sortBy)) sql.append("ORDER BY p.asking_price DESC ");
         else if ("oldest".equals(sortBy)) sql.append("ORDER BY p.created_at ASC ");
         else if ("popular".equals(sortBy)) sql.append("ORDER BY p.view_count DESC ");
         else if ("area_asc".equals(sortBy)) sql.append("ORDER BY total_area ASC ");
@@ -95,24 +96,25 @@ public class SearchDAO {
         return search(keyword, sortBy, 0, 0, 0, 0, limit, offset);
     }
 
-    public int countSearch(String keyword, int landTypeId, int districtId, double minPrice, double maxPrice) {
+    public int countSearch(String keyword, int landTypeId, int cityId, double minPrice, double maxPrice) {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM properties p " +
                 "JOIN land_types lt ON p.land_type_id = lt.land_type_id " +
-                "LEFT JOIN states s ON p.state_id = s.state_id " +
-                "LEFT JOIN districts d ON p.district_id = d.district_id " +
-                "LEFT JOIN villages v ON p.village_id = v.village_id " +
+                "LEFT JOIN countries co ON p.country_id = co.country_id " +
+                "LEFT JOIN states_provinces sp ON p.sp_id = sp.sp_id " +
+                "LEFT JOIN cities ci ON p.city_id = ci.city_id " +
+                "LEFT JOIN localities lo ON p.locality_id = lo.locality_id " +
                 "WHERE p.status = 'ACTIVE' ");
 
         List<Object> params = new ArrayList<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
             String kw = "%" + keyword.trim() + "%";
-            sql.append("AND (p.property_name LIKE ? OR p.description LIKE ? OR v.village_name LIKE ? OR d.district_name LIKE ? OR lt.type_name LIKE ? OR s.state_name LIKE ?) ");
-            for (int i = 0; i < 6; i++) params.add(kw);
+            sql.append("AND (p.property_name LIKE ? OR p.description LIKE ? OR ci.city_name LIKE ? OR co.country_name LIKE ? OR lt.type_name LIKE ? OR sp.sp_name LIKE ? OR lo.locality_name LIKE ? OR p.address_line LIKE ?) ");
+            for (int i = 0; i < 8; i++) params.add(kw);
         }
         if (landTypeId > 0) { sql.append("AND p.land_type_id = ? "); params.add(landTypeId); }
-        if (districtId > 0) { sql.append("AND p.district_id = ? "); params.add(districtId); }
-        if (minPrice > 0) { sql.append("AND (SELECT COALESCE(SUM(pa2.total_price),0) FROM property_areas pa2 WHERE pa2.property_id = p.property_id) >= ? "); params.add(minPrice); }
-        if (maxPrice > 0) { sql.append("AND (SELECT COALESCE(SUM(pa2.total_price),0) FROM property_areas pa2 WHERE pa2.property_id = p.property_id) <= ? "); params.add(maxPrice); }
+        if (cityId > 0) { sql.append("AND p.city_id = ? "); params.add(cityId); }
+        if (minPrice > 0) { sql.append("AND p.asking_price >= ? "); params.add(minPrice); }
+        if (maxPrice > 0) { sql.append("AND p.asking_price <= ? "); params.add(maxPrice); }
 
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) {
@@ -127,22 +129,24 @@ public class SearchDAO {
         return 0;
     }
 
-    // Backward-compatible overload
+    // Backward-compatible overloads
     public int countSearch(String keyword) {
         return countSearch(keyword, 0, 0, 0, 0);
+    }
+    public int countSearch(String keyword, int landTypeId, int districtId, double minPrice, double maxPrice, Object... unused) {
+        return countSearch(keyword, landTypeId, districtId, minPrice, maxPrice);
     }
 
     /**
      * Recommendations for a user based on their buy requirements.
-     * Falls back to popular/recent properties.
      */
     public List<Property> getRecommendations(int userId, int limit) {
         List<Property> list = new ArrayList<>();
         String sql = BASE_SELECT +
                 "WHERE p.status = 'ACTIVE' AND p.user_id != ? AND " +
                 "(p.land_type_id IN (SELECT br.land_type_id FROM buy_requirements br WHERE br.user_id = ? AND br.status = 'ACTIVE') " +
-                "OR p.district_id IN (SELECT br.district_id FROM buy_requirements br WHERE br.user_id = ? AND br.status = 'ACTIVE') " +
-                "OR p.state_id IN (SELECT br.state_id FROM buy_requirements br WHERE br.user_id = ? AND br.status = 'ACTIVE')) " +
+                "OR p.city_id IN (SELECT br.city_id FROM buy_requirements br WHERE br.user_id = ? AND br.status = 'ACTIVE') " +
+                "OR p.country_id IN (SELECT br.country_id FROM buy_requirements br WHERE br.user_id = ? AND br.status = 'ACTIVE')) " +
                 "ORDER BY p.view_count DESC, p.created_at DESC LIMIT ?";
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId); ps.setInt(2, userId); ps.setInt(3, userId); ps.setInt(4, userId); ps.setInt(5, limit);
@@ -193,14 +197,20 @@ public class SearchDAO {
         p.setPropertyName(rs.getString("property_name"));
         p.setSurveyNumber(rs.getString("survey_number"));
         p.setDescription(rs.getString("description"));
-        p.setStateId(rs.getInt("state_id"));
-        p.setDistrictId(rs.getInt("district_id"));
-        p.setTalukaId(rs.getInt("taluka_id"));
-        p.setVillageId(rs.getInt("village_id"));
-        try { p.setStateName(rs.getString("state_name")); } catch (Exception ignored) {}
-        try { p.setDistrictName(rs.getString("district_name")); } catch (Exception ignored) {}
-        try { p.setTalukaName(rs.getString("taluka_name")); } catch (Exception ignored) {}
-        try { p.setVillageName(rs.getString("village_name")); } catch (Exception ignored) {}
+        // Global location
+        p.setCountryId(rs.getInt("country_id"));
+        p.setSpId(rs.getInt("sp_id"));
+        p.setCityId(rs.getInt("city_id"));
+        p.setLocalityId(rs.getInt("locality_id"));
+        try { p.setCountryName(rs.getString("country_name")); } catch (Exception ignored) {}
+        try { p.setSpName(rs.getString("sp_name")); } catch (Exception ignored) {}
+        try { p.setCityName(rs.getString("city_name")); } catch (Exception ignored) {}
+        try { p.setLocalityName(rs.getString("locality_name")); } catch (Exception ignored) {}
+        // Pricing
+        try { p.setCurrencyCode(rs.getString("currency_code")); } catch (Exception ignored) {}
+        try { p.setCurrencySymbol(rs.getString("currency_symbol")); } catch (Exception ignored) {}
+        try { p.setAskingPrice(rs.getDouble("asking_price")); } catch (Exception ignored) {}
+        try { p.setNegotiable(rs.getBoolean("is_negotiable")); } catch (Exception ignored) {}
         p.setViewCount(rs.getInt("view_count"));
         p.setStatus(rs.getString("status"));
         p.setCreatedAt(rs.getTimestamp("created_at"));
@@ -224,8 +234,7 @@ public class SearchDAO {
             }
         } catch (Exception ignored) {}
         try {
-            double tp = rs.getDouble("total_price");
-            // Store total price in a transient field via areas
+            double tp = rs.getDouble("area_total_price");
             if (tp > 0) {
                 PropertyArea pa = new PropertyArea();
                 pa.setTotalPrice(tp);

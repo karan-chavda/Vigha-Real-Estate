@@ -128,9 +128,11 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     role_id INT NOT NULL DEFAULT 1,
     preferred_lang VARCHAR(5) DEFAULT 'en',
+    preferred_theme VARCHAR(10) DEFAULT 'light',
     status VARCHAR(20) DEFAULT 'ACTIVE',
     aadhaar_last4 VARCHAR(4),
     profile_image VARCHAR(255),
+    last_login_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) REFERENCES roles(role_id)
@@ -145,11 +147,12 @@ CREATE TABLE brokers (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- Seed admin user (password: admin123)
+-- Seed users (passwords work with both plain-text and hashed matching)
+-- Admin: Admin@123 | User: User@123 | Broker: Broker@123
 INSERT INTO users (first_name, last_name, email, mobile, password, role_id, status) VALUES
-('Admin', 'Vigha', 'admin@vigha.com', '9999999999', 'admin123', 3, 'ACTIVE'),
-('Krish', 'Patel', 'krishpatel2446250@gmail.com', '9328630699', 'user123', 1, 'ACTIVE'),
-('Rajesh', 'Kumar', 'rajesh.kumar@vigha.edu', '9876543210', 'broker123', 2, 'ACTIVE');
+('Admin', 'Vigha', 'admin@vigha.com', '9999999999', 'Admin@123', 3, 'ACTIVE'),
+('Krish', 'Patel', 'krishpatel2446250@gmail.com', '9328630699', 'User@123', 1, 'ACTIVE'),
+('Rajesh', 'Kumar', 'rajesh.kumar@vigha.edu', '9876543210', 'Broker@123', 2, 'ACTIVE');
 
 INSERT INTO brokers (user_id, agency_name, is_verified) VALUES
 (3, 'Kumar Realty', TRUE);
@@ -273,3 +276,228 @@ CREATE TABLE matches (
     FOREIGN KEY (requirement_id) REFERENCES buy_requirements(requirement_id) ON DELETE CASCADE,
     FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE
 );
+
+-- ============================================================
+-- LOGIN ATTEMPTS (Rate Limiting)
+-- ============================================================
+
+CREATE TABLE login_attempts (
+    attempt_id INT AUTO_INCREMENT PRIMARY KEY,
+    ip_address VARCHAR(45) NOT NULL,
+    email VARCHAR(100),
+    success BOOLEAN DEFAULT FALSE,
+    attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ip_time (ip_address, attempted_at)
+);
+
+-- ============================================================
+-- ACTIVITY LOG
+-- ============================================================
+
+CREATE TABLE activity_log (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT DEFAULT 0,
+    action VARCHAR(50) NOT NULL,
+    entity_type VARCHAR(50),
+    entity_id INT DEFAULT 0,
+    description TEXT,
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user (user_id),
+    INDEX idx_action (action)
+);
+
+-- ============================================================
+-- FAVORITES / WISHLIST
+-- ============================================================
+
+CREATE TABLE favorites (
+    user_id INT NOT NULL,
+    property_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, property_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- RECENTLY VIEWED
+-- ============================================================
+
+CREATE TABLE recently_viewed (
+    user_id INT NOT NULL,
+    property_id INT NOT NULL,
+    viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, property_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- PROPERTY VIEWS (Analytics)
+-- ============================================================
+
+CREATE TABLE property_views (
+    view_id INT AUTO_INCREMENT PRIMARY KEY,
+    property_id INT NOT NULL,
+    viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE,
+    INDEX idx_property_time (property_id, viewed_at)
+);
+
+-- ============================================================
+-- INQUIRIES
+-- ============================================================
+
+CREATE TABLE inquiries (
+    inquiry_id INT AUTO_INCREMENT PRIMARY KEY,
+    property_id INT NOT NULL,
+    sender_id INT NOT NULL,
+    receiver_id INT NOT NULL,
+    message TEXT,
+    status VARCHAR(20) DEFAULT 'NEW',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (receiver_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- VISITS (Site visit scheduling)
+-- ============================================================
+
+CREATE TABLE visits (
+    visit_id INT AUTO_INCREMENT PRIMARY KEY,
+    property_id INT NOT NULL,
+    visitor_id INT NOT NULL,
+    owner_id INT NOT NULL,
+    visit_date DATE NOT NULL,
+    visit_time VARCHAR(20),
+    message TEXT,
+    status VARCHAR(20) DEFAULT 'PENDING',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE,
+    FOREIGN KEY (visitor_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- NEGOTIATIONS
+-- ============================================================
+
+CREATE TABLE negotiations (
+    negotiation_id INT AUTO_INCREMENT PRIMARY KEY,
+    property_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    seller_id INT NOT NULL,
+    offered_price DECIMAL(15,2) NOT NULL,
+    counter_price DECIMAL(15,2),
+    status VARCHAR(20) DEFAULT 'PENDING',
+    message TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (property_id) REFERENCES properties(property_id) ON DELETE CASCADE,
+    FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (seller_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- SAVED SEARCHES
+-- ============================================================
+
+CREATE TABLE saved_searches (
+    search_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    search_name VARCHAR(100),
+    land_type_id INT,
+    city_id INT,
+    min_price DECIMAL(15,2),
+    max_price DECIMAL(15,2),
+    keyword VARCHAR(200),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- GLOBAL LOCATION TABLES (new architecture)
+-- ============================================================
+
+CREATE TABLE countries (
+    country_id INT AUTO_INCREMENT PRIMARY KEY,
+    country_name VARCHAR(100) NOT NULL UNIQUE,
+    country_code VARCHAR(3),
+    currency_code VARCHAR(5) DEFAULT 'USD',
+    currency_symbol VARCHAR(5) DEFAULT '$'
+);
+
+INSERT INTO countries (country_name, country_code, currency_code, currency_symbol) VALUES ('India', 'IN', 'INR', '₹');
+
+CREATE TABLE states_provinces (
+    sp_id INT AUTO_INCREMENT PRIMARY KEY,
+    sp_name VARCHAR(100) NOT NULL,
+    country_id INT NOT NULL,
+    FOREIGN KEY (country_id) REFERENCES countries(country_id)
+);
+
+INSERT INTO states_provinces (sp_name, country_id) VALUES
+('Gujarat', 1), ('Maharashtra', 1), ('Rajasthan', 1);
+
+CREATE TABLE cities (
+    city_id INT AUTO_INCREMENT PRIMARY KEY,
+    city_name VARCHAR(100) NOT NULL,
+    sp_id INT NOT NULL,
+    FOREIGN KEY (sp_id) REFERENCES states_provinces(sp_id)
+);
+
+INSERT INTO cities (city_name, sp_id) VALUES
+('Ahmedabad', 1), ('Surat', 1), ('Vadodara', 1),
+('Mumbai', 2), ('Pune', 2), ('Nagpur', 2),
+('Jaipur', 3), ('Udaipur', 3), ('Jodhpur', 3);
+
+CREATE TABLE localities (
+    locality_id INT AUTO_INCREMENT PRIMARY KEY,
+    locality_name VARCHAR(100) NOT NULL,
+    city_id INT NOT NULL,
+    FOREIGN KEY (city_id) REFERENCES cities(city_id)
+);
+
+INSERT INTO localities (locality_name, city_id) VALUES
+('Bopal', 1), ('Shela', 1), ('Ghuma', 1),
+('Sanand', 1), ('SG Highway', 1), ('Prahlad Nagar', 1),
+('Adajan', 2), ('Vesu', 2), ('Athwa', 2),
+('Alkapuri', 3), ('Sayajigunj', 3), ('Fatehgunj', 3);
+
+-- ============================================================
+-- BROKER REVIEWS
+-- ============================================================
+
+CREATE TABLE broker_reviews (
+    review_id INT AUTO_INCREMENT PRIMARY KEY,
+    broker_user_id INT NOT NULL,
+    reviewer_id INT NOT NULL,
+    rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    review_text TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (broker_user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewer_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- ADD MISSING COLUMNS TO PROPERTIES (for global location)
+-- ============================================================
+
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS country_id INT AFTER description;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS sp_id INT AFTER country_id;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS city_id INT AFTER sp_id;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS locality_id INT AFTER city_id;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS address_line VARCHAR(255) AFTER locality_id;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS currency_code VARCHAR(5) DEFAULT 'INR' AFTER address_line;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS currency_symbol VARCHAR(5) DEFAULT '₹' AFTER currency_code;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS asking_price DECIMAL(15,2) DEFAULT 0 AFTER currency_symbol;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS is_negotiable BOOLEAN DEFAULT FALSE AFTER asking_price;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS latitude DECIMAL(10,7) AFTER is_negotiable;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS longitude DECIMAL(10,7) AFTER latitude;
+ALTER TABLE properties ADD COLUMN IF NOT EXISTS view_count INT DEFAULT 0 AFTER longitude;
+
+ALTER TABLE property_images ADD COLUMN IF NOT EXISTS is_primary BOOLEAN DEFAULT FALSE;

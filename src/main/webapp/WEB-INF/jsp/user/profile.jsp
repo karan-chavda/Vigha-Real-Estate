@@ -22,6 +22,7 @@
                     </c:choose>
                 </div>
                 <form id="imgForm" action="${pageContext.request.contextPath}/user/profile" method="post" enctype="multipart/form-data" class="absolute inset-0">
+                    <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <input type="hidden" name="action" value="uploadImage"/>
                     <input type="file" name="profileImage" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="this.form.submit()"/>
                     <div class="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -62,6 +63,7 @@
             <span class="material-symbols-outlined text-primary">edit</span> Edit Profile
         </h3>
         <form action="${pageContext.request.contextPath}/user/profile" method="post">
+            <input type="hidden" name="_csrf" value="${_csrf}"/>
             <input type="hidden" name="action" value="updateProfile"/>
             <div class="space-y-3">
                 <div class="grid grid-cols-2 gap-3">
@@ -80,6 +82,7 @@
             <span class="material-symbols-outlined text-primary">lock</span> Change Password
         </h3>
         <form action="${pageContext.request.contextPath}/user/profile" method="post" onsubmit="return validatePwdChange()">
+            <input type="hidden" name="_csrf" value="${_csrf}"/>
             <input type="hidden" name="action" value="changePassword"/>
             <div class="space-y-3">
                 <div>

@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.util.Collections;
 
 @WebServlet("/admin/properties")
 public class AdminManagePropertiesServlet extends HttpServlet {
@@ -17,15 +18,23 @@ public class AdminManagePropertiesServlet extends HttpServlet {
 
         if ("delete".equals(action)) {
             int id = parseInt(req.getParameter("id"));
-            ps.delete(id);
+            try { ps.delete(id); } catch (Exception e) { e.printStackTrace(); }
             resp.sendRedirect(req.getContextPath() + "/admin/properties");
         } else if ("view".equals(action)) {
             int id = parseInt(req.getParameter("id"));
-            Property p = ps.findById(id);
-            req.setAttribute("property", p);
-            req.getRequestDispatcher("/WEB-INF/jsp/admin/property-detail.jsp").forward(req, resp);
+            try {
+                Property p = ps.findById(id);
+                if (p != null) {
+                    req.setAttribute("property", p);
+                    req.getRequestDispatcher("/WEB-INF/jsp/admin/property-detail.jsp").forward(req, resp);
+                    return;
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+            req.getSession().setAttribute("flash", "Property not found.");
+            resp.sendRedirect(req.getContextPath() + "/admin/properties");
         } else {
-            req.setAttribute("properties", ps.findAll());
+            try { req.setAttribute("properties", ps.findAll()); }
+            catch (Exception e) { req.setAttribute("properties", Collections.emptyList()); }
             req.getRequestDispatcher("/WEB-INF/jsp/admin/manage-properties.jsp").forward(req, resp);
         }
     }
@@ -36,10 +45,8 @@ public class AdminManagePropertiesServlet extends HttpServlet {
         if ("updateStatus".equals(action)) {
             int id = parseInt(req.getParameter("propertyId"));
             String status = req.getParameter("status");
-            Property p = ps.findById(id);
-            if (p != null) {
-                p.setStatus(status);
-                ps.update(p);
+            if (id > 0 && status != null) {
+                try { ps.updateStatus(id, status); } catch (Exception e) { e.printStackTrace(); }
             }
         }
         resp.sendRedirect(req.getContextPath() + "/admin/properties");

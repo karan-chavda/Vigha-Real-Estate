@@ -2,6 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script>if(localStorage.getItem('vigha-dark')==='true')document.documentElement.classList.add('dark');</script>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries,typography"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
@@ -92,6 +93,14 @@
     .toast-success { background: linear-gradient(135deg, #059669, #10b981); }
     .toast-error { background: linear-gradient(135deg, #dc2626, #ef4444); }
     .toast-info { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    /* Input primary style (used by new forms) */
+    .input-primary {
+        width: 100%; padding: 0.625rem 0.875rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem;
+        font-size: 0.875rem; transition: all 0.2s; outline: none;
+    }
+    .input-primary:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.1); background: white; }
+    .dark .input-primary { background: #1e293b; border-color: #334155; color: white; }
+    .dark .input-primary:focus { background: #0f172a; border-color: #0f766e; }
     /* Validation */
     .field-error { border-color: #ef4444 !important; }
     .field-success { border-color: #10b981 !important; }
@@ -100,6 +109,13 @@
     /* Skeleton loading */
     .skeleton { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%;
                 animation: shimmer 1.5s infinite; border-radius: 8px; }
+    /* Print-friendly styles for property brochure */
+    @media print {
+        body { background: white !important; color: black !important; }
+        nav, .toast-container, footer, .fixed { display: none !important; }
+        .shadow-sm, .shadow-md { box-shadow: none !important; }
+        .card-hover:hover { transform: none; }
+    }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 </style>
 <div class="toast-container" id="toastContainer"></div>
@@ -117,7 +133,7 @@ function showToast(message, type) {
 }
 function validateEmail(email) { return /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email); }
 function validateMobile(m) { return !m || /^[0-9]{10}$/.test(m); }
-function validatePassword(p) { return p && p.length >= 6; }
+function validatePassword(p) { return p && p.length >= 8 && /[A-Z]/.test(p) && /\d/.test(p); }
 function showFieldError(field, msg) {
     field.classList.add('field-error'); field.classList.remove('field-success');
     var err = field.parentElement.querySelector('.error-text');

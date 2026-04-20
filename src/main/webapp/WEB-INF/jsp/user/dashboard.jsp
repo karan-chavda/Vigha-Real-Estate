@@ -52,6 +52,30 @@
             </a>
         </div>
 
+        <!-- Flash Message -->
+        <c:if test="${not empty sessionScope.flash}">
+            <div class="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-xl text-sm font-medium text-primary flex items-center gap-2 animate-fade-in">
+                <span class="material-symbols-outlined text-lg">check_circle</span>${sessionScope.flash}
+            </div>
+            <c:remove var="flash" scope="session"/>
+        </c:if>
+
+        <!-- Quick Action Cards (Mobile) -->
+        <div class="grid grid-cols-2 gap-3 mb-6 md:hidden animate-slide-up">
+            <a href="${pageContext.request.contextPath}/user/sell/step1" class="bg-white dark:bg-surface-dark p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-2 card-hover">
+                <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary text-2xl">add_home</span>
+                </div>
+                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Sell</span>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/buy/step1" class="bg-white dark:bg-surface-dark p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-2 card-hover">
+                <div class="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-accent text-2xl">search</span>
+                </div>
+                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Buy</span>
+            </a>
+        </div>
+
         <!-- Stats -->
         <div class="grid grid-cols-4 gap-3 mb-6 animate-slide-up" style="animation-delay:0.1s">
             <div class="bg-white dark:bg-surface-dark p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 text-center card-hover">
@@ -70,6 +94,36 @@
                 <p class="text-2xl md:text-3xl font-extrabold text-red-500 mb-0.5">${favoriteCount}</p>
                 <p class="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Favorites</p>
             </div>
+        </div>
+
+        <!-- Quick Links to Advanced Features -->
+        <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-6 animate-slide-up" style="animation-delay:0.12s">
+            <a href="${pageContext.request.contextPath}/user/inquiries/inbox" class="relative bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-blue-600 text-xl">inbox</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Inquiries</span>
+                <c:if test="${newInquiries > 0}"><span class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-5 h-5 flex items-center justify-center">${newInquiries}</span></c:if>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/visits/my-visits" class="relative bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-amber-600 text-xl">event</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Visits</span>
+                <c:if test="${pendingVisits > 0}"><span class="absolute -top-1 -right-1 bg-amber-500 text-white text-[9px] font-bold rounded-full w-5 h-5 flex items-center justify-center">${pendingVisits}</span></c:if>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/negotiations/list" class="bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-violet-600 text-xl">handshake</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Offers</span>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/market-insights" class="bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-emerald-600 text-xl">insights</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Insights</span>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/saved-searches/" class="bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-teal-600 text-xl">bookmark</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Saved</span>
+            </a>
+            <a href="${pageContext.request.contextPath}/user/favorites" class="bg-white dark:bg-surface-dark p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center gap-1.5 card-hover text-center">
+                <span class="material-symbols-outlined text-red-500 text-xl filled">favorite</span>
+                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-400">Wishlist</span>
+            </a>
         </div>
 
         <!-- Recommendations Section -->
@@ -103,11 +157,9 @@
                         <h3 class="font-bold text-sm text-slate-800 dark:text-white truncate">${rec.propertyName}</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
                             <span class="material-symbols-outlined text-[14px]">location_on</span>
-                            ${not empty rec.villageName ? rec.villageName : ''} ${not empty rec.districtName ? rec.districtName : ''}
+                            ${rec.locationDisplay}
                         </p>
-                        <c:if test="${not empty rec.areas && rec.areas[0].totalPrice > 0}">
-                            <p class="text-sm font-extrabold text-primary mt-1">₹<fmt:formatNumber value="${rec.areas[0].totalPrice}" pattern="#,##,##0"/></p>
-                        </c:if>
+                        <p class="text-sm font-extrabold text-primary mt-1">${rec.formattedPrice}</p>
                         <div class="flex items-center justify-between mt-1.5">
                             <div class="flex items-center gap-1.5">
                                 <div class="w-5 h-5 bg-primary/10 rounded-full flex items-center justify-center text-[8px] font-bold text-primary">${rec.ownerInitials}</div>
@@ -137,7 +189,7 @@
                             <a href="${pageContext.request.contextPath}/user/browse/view?id=${prop.propertyId}" class="px-6 py-4 flex items-center justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors block">
                                 <div class="flex-1 min-w-0">
                                     <p class="font-bold text-slate-800 dark:text-slate-200 text-sm truncate">${prop.propertyName}</p>
-                                    <p class="text-xs text-slate-500 mt-0.5">${prop.landTypeName} &bull; ${prop.villageName}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">${prop.landTypeName} &bull; ${prop.locationDisplay}</p>
                                 </div>
                                 <span class="status-badge status-${prop.status == 'ACTIVE' ? 'active' : prop.status == 'PENDING' ? 'pending' : 'sold'} ml-3">${prop.status}</span>
                             </a>
@@ -156,6 +208,33 @@
                 </c:otherwise>
             </c:choose>
         </div>
+
+        <!-- Recently Viewed -->
+        <c:if test="${not empty recentlyViewed}">
+        <div class="mb-6 animate-slide-up" style="animation-delay:0.22s">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-blue-500 text-xl">history</span>Recently Viewed
+                </h2>
+            </div>
+            <div class="flex gap-3 overflow-x-auto pb-2 custom-scrollbar -mx-1 px-1">
+                <c:forEach var="rv" items="${recentlyViewed}">
+                    <a href="${pageContext.request.contextPath}/user/browse/view?id=${rv.propertyId}" class="min-w-[200px] max-w-[200px] bg-white dark:bg-surface-dark rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden card-hover flex-shrink-0">
+                        <div class="h-24 bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center">
+                            <c:choose>
+                                <c:when test="${not empty rv.imagePaths}"><img src="${pageContext.request.contextPath}/uploads/${rv.imagePaths[0]}" class="w-full h-24 object-cover" alt=""/></c:when>
+                                <c:otherwise><span class="material-symbols-outlined text-slate-400 text-3xl">landscape</span></c:otherwise>
+                            </c:choose>
+                        </div>
+                        <div class="p-2.5">
+                            <h3 class="font-bold text-xs text-slate-800 dark:text-white truncate">${rv.propertyName}</h3>
+                            <p class="text-[10px] text-slate-500 mt-0.5 truncate">${rv.locationDisplay}</p>
+                        </div>
+                    </a>
+                </c:forEach>
+            </div>
+        </div>
+        </c:if>
 
         <!-- Recent Activity -->
         <c:if test="${not empty recentActivity}">

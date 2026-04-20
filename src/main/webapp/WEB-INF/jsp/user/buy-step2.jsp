@@ -20,6 +20,7 @@
             </div>
         </div>
         <form action="${pageContext.request.contextPath}/user/buy/step2" method="post">
+        <input type="hidden" name="_csrf" value="${_csrf}"/>
         <div class="p-8">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 <div class="space-y-1">

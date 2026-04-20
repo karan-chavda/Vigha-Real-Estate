@@ -12,15 +12,27 @@ public class Property {
     private String propertyName;
     private String surveyNumber;
     private String description;
-    private int stateId;
-    private int districtId;
-    private int talukaId;
-    private int villageId;
-    private String stateName;
-    private String districtName;
-    private String talukaName;
-    private String villageName;
+    // Global location
+    private int countryId;
+    private int spId;
+    private int cityId;
+    private int localityId;
+    private String countryName;
+    private String spName;
+    private String cityName;
+    private String localityName;
+    private String addressLine;
+    // Pricing
+    private String currencyCode;
+    private String currencySymbol;
+    private double askingPrice;
+    private boolean negotiable;
+    // Map
+    private double latitude;
+    private double longitude;
+    // Analytics
     private int viewCount;
+    // Status
     private String status;
     private Timestamp createdAt;
     private Timestamp updatedAt;
@@ -34,6 +46,7 @@ public class Property {
 
     public Property() {}
 
+    // --- Primary fields ---
     public int getPropertyId() { return propertyId; }
     public void setPropertyId(int propertyId) { this.propertyId = propertyId; }
     public int getUserId() { return userId; }
@@ -48,22 +61,44 @@ public class Property {
     public void setSurveyNumber(String surveyNumber) { this.surveyNumber = surveyNumber; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public int getStateId() { return stateId; }
-    public void setStateId(int stateId) { this.stateId = stateId; }
-    public int getDistrictId() { return districtId; }
-    public void setDistrictId(int districtId) { this.districtId = districtId; }
-    public int getTalukaId() { return talukaId; }
-    public void setTalukaId(int talukaId) { this.talukaId = talukaId; }
-    public int getVillageId() { return villageId; }
-    public void setVillageId(int villageId) { this.villageId = villageId; }
-    public String getStateName() { return stateName; }
-    public void setStateName(String stateName) { this.stateName = stateName; }
-    public String getDistrictName() { return districtName; }
-    public void setDistrictName(String districtName) { this.districtName = districtName; }
-    public String getTalukaName() { return talukaName; }
-    public void setTalukaName(String talukaName) { this.talukaName = talukaName; }
-    public String getVillageName() { return villageName; }
-    public void setVillageName(String villageName) { this.villageName = villageName; }
+
+    // --- Global location ---
+    public int getCountryId() { return countryId; }
+    public void setCountryId(int countryId) { this.countryId = countryId; }
+    public int getSpId() { return spId; }
+    public void setSpId(int spId) { this.spId = spId; }
+    public int getCityId() { return cityId; }
+    public void setCityId(int cityId) { this.cityId = cityId; }
+    public int getLocalityId() { return localityId; }
+    public void setLocalityId(int localityId) { this.localityId = localityId; }
+    public String getCountryName() { return countryName; }
+    public void setCountryName(String countryName) { this.countryName = countryName; }
+    public String getSpName() { return spName; }
+    public void setSpName(String spName) { this.spName = spName; }
+    public String getCityName() { return cityName; }
+    public void setCityName(String cityName) { this.cityName = cityName; }
+    public String getLocalityName() { return localityName; }
+    public void setLocalityName(String localityName) { this.localityName = localityName; }
+    public String getAddressLine() { return addressLine; }
+    public void setAddressLine(String addressLine) { this.addressLine = addressLine; }
+
+    // --- Pricing ---
+    public String getCurrencyCode() { return currencyCode; }
+    public void setCurrencyCode(String currencyCode) { this.currencyCode = currencyCode; }
+    public String getCurrencySymbol() { return currencySymbol; }
+    public void setCurrencySymbol(String currencySymbol) { this.currencySymbol = currencySymbol; }
+    public double getAskingPrice() { return askingPrice; }
+    public void setAskingPrice(double askingPrice) { this.askingPrice = askingPrice; }
+    public boolean isNegotiable() { return negotiable; }
+    public void setNegotiable(boolean negotiable) { this.negotiable = negotiable; }
+
+    // --- Map ---
+    public double getLatitude() { return latitude; }
+    public void setLatitude(double latitude) { this.latitude = latitude; }
+    public double getLongitude() { return longitude; }
+    public void setLongitude(double longitude) { this.longitude = longitude; }
+
+    // --- Analytics & Status ---
     public int getViewCount() { return viewCount; }
     public void setViewCount(int viewCount) { this.viewCount = viewCount; }
     public String getStatus() { return status; }
@@ -72,6 +107,8 @@ public class Property {
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
     public Timestamp getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Timestamp updatedAt) { this.updatedAt = updatedAt; }
+
+    // --- Transient ---
     public String getOwnerName() { return ownerName; }
     public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
     public String getOwnerInitials() { return ownerInitials; }
@@ -84,4 +121,58 @@ public class Property {
     public void setFeatureNames(List<String> featureNames) { this.featureNames = featureNames; }
     public List<String> getImagePaths() { return imagePaths; }
     public void setImagePaths(List<String> imagePaths) { this.imagePaths = imagePaths; }
+
+    /** Convenience: formatted location string */
+    public String getLocationDisplay() {
+        StringBuilder sb = new StringBuilder();
+        if (localityName != null && !localityName.isEmpty()) sb.append(localityName);
+        if (cityName != null && !cityName.isEmpty()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(cityName);
+        }
+        if (spName != null && !spName.isEmpty()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(spName);
+        }
+        if (countryName != null && !countryName.isEmpty()) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(countryName);
+        }
+        return sb.length() > 0 ? sb.toString() : "Location not specified";
+    }
+
+    /** Convenience: formatted price string */
+    public String getFormattedPrice() {
+        if (askingPrice <= 0) return "Price on Request";
+        String sym = currencySymbol != null ? currencySymbol : "₹";
+        if (askingPrice >= 10000000) return sym + " " + String.format("%.2f", askingPrice / 10000000) + " Cr";
+        if (askingPrice >= 100000) return sym + " " + String.format("%.2f", askingPrice / 100000) + " L";
+        return sym + " " + String.format("%,.0f", askingPrice);
+    }
+
+    // === Backward compatibility (old code may still reference these) ===
+    /** @deprecated Use getSpId() */
+    public int getStateId() { return spId; }
+    public void setStateId(int id) { this.spId = id; }
+    /** @deprecated Use getSpName() */
+    public String getStateName() { return spName; }
+    public void setStateName(String n) { this.spName = n; }
+    /** @deprecated Use getCityId() */
+    public int getDistrictId() { return cityId; }
+    public void setDistrictId(int id) { this.cityId = id; }
+    /** @deprecated Use getCityName() */
+    public String getDistrictName() { return cityName; }
+    public void setDistrictName(String n) { this.cityName = n; }
+    /** @deprecated Use getLocalityId() or getCityId() */
+    public int getTalukaId() { return localityId; }
+    public void setTalukaId(int id) { this.localityId = id; }
+    /** @deprecated */
+    public String getTalukaName() { return localityName; }
+    public void setTalukaName(String n) { this.localityName = n; }
+    /** @deprecated */
+    public int getVillageId() { return 0; }
+    public void setVillageId(int id) { /* no-op */ }
+    /** @deprecated */
+    public String getVillageName() { return null; }
+    public void setVillageName(String n) { /* no-op */ }
 }

@@ -34,18 +34,18 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <h3 class="font-bold text-slate-800 dark:text-white">${m.propertyName}</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">${m.landTypeName} &bull; ${not empty m.villageName ? m.villageName : ''}<c:if test="${not empty m.districtName}">, ${m.districtName}</c:if></p>
+                                <p class="text-xs text-slate-500 mt-0.5">${m.landTypeName} &bull; ${m.locationDisplay}</p>
                                 <p class="text-xs text-slate-500 mt-0.5">by ${m.ownerName}</p>
                                 <c:if test="${m.totalPrice > 0}">
-                                    <p class="text-sm font-extrabold text-primary mt-1">₹<fmt:formatNumber value="${m.totalPrice}" pattern="#,##,##0"/></p>
+                                    <p class="text-sm font-extrabold text-primary mt-1">${m.formattedPrice}</p>
                                 </c:if>
                                 <div class="flex items-center gap-2 mt-3">
                                     <c:choose>
                                         <c:when test="${m.buyerStatus == 'NEW'}">
-                                            <form method="post" class="inline"><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="buyer"/>
+                                            <form method="post" class="inline"><input type="hidden" name="_csrf" value="${_csrf}"/><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="buyer"/>
                                                 <button name="action" value="interested" class="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-dark transition-all">Interested</button>
                                             </form>
-                                            <form method="post" class="inline"><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="buyer"/>
+                                            <form method="post" class="inline"><input type="hidden" name="_csrf" value="${_csrf}"/><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="buyer"/>
                                                 <button name="action" value="reject" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-bold rounded-lg hover:bg-slate-200 transition-all">Not Interested</button>
                                             </form>
                                         </c:when>
@@ -92,10 +92,10 @@
                                 <p class="text-xs text-slate-500 mt-0.5">in your property: ${m.propertyName}</p>
                                 <div class="flex items-center gap-2 mt-3">
                                     <c:if test="${m.sellerStatus == 'NEW'}">
-                                        <form method="post" class="inline"><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="seller"/>
+                                        <form method="post" class="inline"><input type="hidden" name="_csrf" value="${_csrf}"/><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="seller"/>
                                             <button name="action" value="accept" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 transition-all">Accept</button>
                                         </form>
-                                        <form method="post" class="inline"><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="seller"/>
+                                        <form method="post" class="inline"><input type="hidden" name="_csrf" value="${_csrf}"/><input type="hidden" name="matchId" value="${m.matchId}"/><input type="hidden" name="tab" value="seller"/>
                                             <button name="action" value="sellerReject" class="px-3 py-1.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-200 transition-all">Decline</button>
                                         </form>
                                     </c:if>

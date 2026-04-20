@@ -9,24 +9,41 @@ import java.util.List;
 
 public class LocationDAO {
 
-    public List<DropdownItem> getStates() {
-        return fetchList("SELECT state_id, state_name FROM states ORDER BY state_name");
+    // --- Global location hierarchy ---
+
+    public List<DropdownItem> getCountries() {
+        return fetchList("SELECT country_id, country_name FROM countries ORDER BY country_name");
     }
 
-    public List<DropdownItem> getDistrictsByState(int stateId) {
-        return fetchListByParent("SELECT district_id, district_name FROM districts WHERE state_id = ? ORDER BY district_name", stateId);
+    public List<DropdownItem> getStatesByCountry(int countryId) {
+        return fetchListByParent("SELECT sp_id, sp_name FROM states_provinces WHERE country_id = ? ORDER BY sp_name", countryId);
     }
 
-    public List<DropdownItem> getTalukasByDistrict(int districtId) {
-        return fetchListByParent("SELECT taluka_id, taluka_name FROM talukas WHERE district_id = ? ORDER BY taluka_name", districtId);
+    public List<DropdownItem> getCitiesByState(int spId) {
+        return fetchListByParent("SELECT city_id, city_name FROM cities WHERE sp_id = ? ORDER BY city_name", spId);
     }
 
-    public List<DropdownItem> getVillagesByTaluka(int talukaId) {
-        return fetchListByParent("SELECT village_id, village_name FROM villages WHERE taluka_id = ? ORDER BY village_name", talukaId);
+    public List<DropdownItem> getLocalitiesByCity(int cityId) {
+        return fetchListByParent("SELECT locality_id, locality_name FROM localities WHERE city_id = ? ORDER BY locality_name", cityId);
     }
+
+    /** Get currency info for a country (returns DropdownItem with id=countryId, name="CODE|SYMBOL") */
+    public String getCurrencyByCountry(int countryId) {
+        String sql = "SELECT currency_code, currency_symbol FROM countries WHERE country_id = ?";
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, countryId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getString("currency_code") + "|" + rs.getString("currency_symbol");
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return "USD|$";
+    }
+
+    // --- Reference data ---
 
     public List<DropdownItem> getLandTypes() {
-        return fetchList("SELECT land_type_id, type_name FROM land_types ORDER BY type_name");
+        return fetchList("SELECT land_type_id, type_name FROM land_types ORDER BY land_type_id");
     }
 
     public List<DropdownItem> getAreaUnits() {
@@ -45,9 +62,23 @@ public class LocationDAO {
         return fetchList("SELECT role_id, role_name FROM roles ORDER BY role_id");
     }
 
-    public List<DropdownItem> getDistricts() {
-        return fetchList("SELECT district_id, district_name FROM districts ORDER BY district_name");
+    public List<DropdownItem> getCities() {
+        return fetchList("SELECT city_id, city_name FROM cities ORDER BY city_name");
     }
+
+    // --- Backward-compatible aliases ---
+    /** @deprecated Use getCountries() */
+    public List<DropdownItem> getStates() { return getCountries(); }
+    /** @deprecated Use getStatesByCountry() */
+    public List<DropdownItem> getDistrictsByState(int parentId) { return getStatesByCountry(parentId); }
+    /** @deprecated Use getCitiesByState() */
+    public List<DropdownItem> getTalukasByDistrict(int parentId) { return getCitiesByState(parentId); }
+    /** @deprecated Use getLocalitiesByCity() */
+    public List<DropdownItem> getVillagesByTaluka(int parentId) { return getLocalitiesByCity(parentId); }
+    /** @deprecated Use getCities() */
+    public List<DropdownItem> getDistricts() { return getCities(); }
+
+    // --- Internal helpers ---
 
     private List<DropdownItem> fetchList(String sql) {
         List<DropdownItem> list = new ArrayList<>();

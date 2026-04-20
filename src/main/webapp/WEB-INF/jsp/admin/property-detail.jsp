@@ -17,7 +17,7 @@
             </div>
             <c:choose>
                 <c:when test="${property.status == 'ACTIVE'}"><span class="status-badge status-active">Active</span></c:when>
-                <c:when test="${property.status == 'PENDING'}"><span class="status-badge status-pending">Pending</span></c:when>
+                <c:when test="${property.status == 'PENDING' || property.status == 'PENDING_REVIEW'}"><span class="status-badge status-pending">Pending Review</span></c:when>
                 <c:otherwise><span class="status-badge status-sold">${property.status}</span></c:otherwise>
             </c:choose>
         </div>
@@ -63,7 +63,7 @@
                     </div>
                     <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center">
                         <p class="text-[10px] text-slate-400 uppercase">Village</p>
-                        <p class="font-bold text-sm">${property.villageName != null ? property.villageName : 'N/A'}</p>
+                        <p class="font-bold text-sm">${property.locationDisplay}</p>
                     </div>
                 </div>
             </div>
@@ -95,6 +95,7 @@
             <div>
                 <h3 class="text-sm font-bold text-slate-500 uppercase mb-3">Change Status</h3>
                 <form action="${pageContext.request.contextPath}/admin/properties" method="post" class="flex items-center gap-3">
+                    <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <input type="hidden" name="action" value="updateStatus"/>
                     <input type="hidden" name="propertyId" value="${property.propertyId}"/>
                     <select name="status" class="px-4 py-2 rounded-xl border border-slate-200 dark:bg-slate-800 text-sm">

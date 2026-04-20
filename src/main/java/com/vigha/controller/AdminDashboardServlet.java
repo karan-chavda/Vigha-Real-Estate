@@ -14,10 +14,18 @@ public class AdminDashboardServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("totalUsers", us.countAll());
-        req.setAttribute("totalBrokers", us.countBrokers());
-        req.setAttribute("totalListings", ps.countAll());
-        req.setAttribute("pendingCount", ps.countByStatus("PENDING"));
+        try { req.setAttribute("totalUsers", us.countAll()); }
+        catch (Exception e) { req.setAttribute("totalUsers", 0); }
+
+        try { req.setAttribute("totalBrokers", us.countBrokers()); }
+        catch (Exception e) { req.setAttribute("totalBrokers", 0); }
+
+        try { req.setAttribute("totalListings", ps.countAll()); }
+        catch (Exception e) { req.setAttribute("totalListings", 0); }
+
+        try { req.setAttribute("pendingCount", ps.countByStatus("PENDING")); }
+        catch (Exception e) { req.setAttribute("pendingCount", 0); }
+
         req.getRequestDispatcher("/WEB-INF/jsp/admin/dashboard.jsp").forward(req, resp);
     }
 }

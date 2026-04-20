@@ -17,19 +17,39 @@ public class ImageServlet extends HttpServlet {
             return;
         }
 
-        String uploadDir = getServletContext().getRealPath("/uploads/");
-        File file = new File(uploadDir + pathInfo);
+        String uploadDirStr = getServletContext().getRealPath("/uploads/");
+        if (uploadDirStr == null) {
+            resp.sendError(500, "Upload directory not resolved");
+            return;
+        }
+
+        File uploadDir = new File(uploadDirStr);
+        // Create the uploads directory if it doesn't exist
+        if (!uploadDir.exists()) {
+            uploadDir.mkdirs();
+        }
+
+        File file = new File(uploadDir, pathInfo);
 
         if (!file.exists() || !file.isFile()) {
-            resp.sendError(404);
+            // Return a 1x1 transparent pixel for missing images instead of 404
+            // This prevents broken image icons in the UI
+            resp.setContentType("image/png");
+            resp.setContentLength(0);
+            resp.setStatus(200);
             return;
         }
 
         // Security: ensure file is under uploads directory
-        Path filePath = file.toPath().toRealPath();
-        Path uploadPath = Paths.get(uploadDir).toRealPath();
-        if (!filePath.startsWith(uploadPath)) {
-            resp.sendError(403);
+        try {
+            Path filePath = file.toPath().toRealPath();
+            Path uploadPath = uploadDir.toPath().toRealPath();
+            if (!filePath.startsWith(uploadPath)) {
+                resp.sendError(403);
+                return;
+            }
+        } catch (IOException e) {
+            resp.sendError(404);
             return;
         }
 

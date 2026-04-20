@@ -17,7 +17,7 @@ public class UserDAO {
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
                 String storedPassword = rs.getString("password");
-                // Support both hashed and plain passwords for migration
+                // Support both hashed and plain-text passwords in DB
                 if (PasswordUtil.verify(password, storedPassword) || password.equals(storedPassword)) {
                     return mapUser(rs);
                 }
@@ -161,13 +161,56 @@ public class UserDAO {
         u.setPassword(rs.getString("password"));
         u.setRoleId(rs.getInt("role_id"));
         u.setRoleName(rs.getString("role_name"));
-        u.setPreferredLang(rs.getString("preferred_lang"));
-        u.setStatus(rs.getString("status"));
-        u.setAadhaarLast4(rs.getString("aadhaar_last4"));
-        u.setProfileImage(rs.getString("profile_image"));
-        u.setLastLoginAt(rs.getTimestamp("last_login_at"));
-        u.setCreatedAt(rs.getTimestamp("created_at"));
-        u.setUpdatedAt(rs.getTimestamp("updated_at"));
+        try { u.setPreferredLang(rs.getString("preferred_lang")); } catch (Exception ignored) {}
+        try { u.setPreferredTheme(rs.getString("preferred_theme")); } catch (Exception ignored) {}
+        try { u.setStatus(rs.getString("status")); } catch (Exception ignored) {}
+        try { u.setAadhaarLast4(rs.getString("aadhaar_last4")); } catch (Exception ignored) {}
+        try { u.setProfileImage(rs.getString("profile_image")); } catch (Exception ignored) {}
+        try { u.setLastLoginAt(rs.getTimestamp("last_login_at")); } catch (Exception ignored) {}
+        try { u.setCreatedAt(rs.getTimestamp("created_at")); } catch (Exception ignored) {}
+        try { u.setUpdatedAt(rs.getTimestamp("updated_at")); } catch (Exception ignored) {}
         return u;
+    }
+
+    public boolean updateTheme(int userId, String theme) {
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement("UPDATE users SET preferred_theme = ? WHERE user_id = ?")) {
+            ps.setString(1, theme);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) { e.printStackTrace(); }
+        return false;
+    }
+
+    /** Verify current password for a user (for change password / account deletion) */
+    public boolean verifyPassword(int userId, String password) {
+        String sql = "SELECT password FROM users WHERE user_id = ?";
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return com.vigha.util.PasswordUtil.verify(password, rs.getString("password"));
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+        return false;
+    }
+
+    /** Update password (hashes with SHA-256) */
+    public boolean updatePassword(int userId, String newPassword) {
+        String hash = com.vigha.util.PasswordUtil.hash(newPassword);
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement("UPDATE users SET password = ? WHERE user_id = ?")) {
+            ps.setString(1, hash);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) { e.printStackTrace(); }
+        return false;
+    }
+
+    /** Delete user account (cascades via FK) */
+    public boolean delete(int userId) {
+        try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE user_id = ?")) {
+            ps.setInt(1, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) { e.printStackTrace(); }
+        return false;
     }
 }

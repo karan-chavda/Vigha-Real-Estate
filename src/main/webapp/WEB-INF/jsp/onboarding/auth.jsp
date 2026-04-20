@@ -37,6 +37,7 @@
                 </div>
                 <form action="${pageContext.request.contextPath}/auth" method="post" id="loginFormEl" novalidate>
                     <input type="hidden" name="action" value="login"/>
+                    <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Email</label>
@@ -86,6 +87,7 @@
                 </div>
                 <form action="${pageContext.request.contextPath}/auth" method="post" id="regFormEl" novalidate>
                     <input type="hidden" name="action" value="register"/>
+                    <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <div class="space-y-3">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
@@ -119,7 +121,7 @@
                             <label class="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Password*</label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center"><span class="material-symbols-outlined text-slate-400 text-[20px]">lock</span></span>
-                                <input id="regPwd" name="password" class="input-field pl-10 pr-11" placeholder="Min 6 characters" type="password" required/>
+                                <input id="regPwd" name="password" class="input-field pl-10 pr-11" placeholder="8+ chars, 1 uppercase, 1 number" type="password" required/>
                                 <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center" onclick="togglePwd('regPwd', this)">
                                     <span class="material-symbols-outlined text-slate-400 text-[20px] hover:text-primary transition-colors">visibility</span>
                                 </button>
@@ -233,7 +235,7 @@ document.getElementById('loginFormEl').addEventListener('submit', function(e) {
     var email = document.getElementById('loginEmail');
     if (!validateEmail(email.value)) { setError('loginEmailErr', 'Please enter a valid email address'); ok = false; } else clearError('loginEmailErr');
     var pwd = document.getElementById('loginPwd');
-    if (!validatePassword(pwd.value)) { setError('loginPwdErr', 'Password must be at least 6 characters'); ok = false; } else clearError('loginPwdErr');
+    if (!pwd.value.trim()) { setError('loginPwdErr', 'Enter your password'); ok = false; } else clearError('loginPwdErr');
     if (!ok) { e.preventDefault(); return; }
     showBtnLoading(document.getElementById('loginBtn'));
 });
@@ -250,7 +252,7 @@ document.getElementById('regFormEl').addEventListener('submit', function(e) {
     var m = document.getElementById('regMobile');
     if (m.value && !validateMobile(m.value)) { setError('regMobileErr', 'Mobile must be exactly 10 digits'); ok = false; } else clearError('regMobileErr');
     var p = document.getElementById('regPwd');
-    if (!validatePassword(p.value)) { setError('regPwdErr', 'Password must be at least 6 characters'); ok = false; } else clearError('regPwdErr');
+    if (!validatePassword(p.value)) { setError('regPwdErr', 'Min 8 chars, 1 uppercase, 1 number required'); ok = false; } else clearError('regPwdErr');
     var cp = document.getElementById('regConfirmPwd');
     if (cp.value !== p.value) { setError('regConfirmErr', 'Passwords do not match'); ok = false; } else clearError('regConfirmErr');
     if (!ok) { e.preventDefault(); return; }

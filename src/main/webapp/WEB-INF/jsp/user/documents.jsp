@@ -20,6 +20,7 @@
             <span class="material-symbols-outlined text-primary">upload_file</span> Upload Document
         </h3>
         <form action="${pageContext.request.contextPath}/user/documents/upload" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value="${_csrf}"/>
             <input type="hidden" name="propertyId" value="${propertyId}" />
             <div class="space-y-4">
                 <div class="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center hover:border-primary/50 transition-colors">
@@ -83,6 +84,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <form method="post" action="${pageContext.request.contextPath}/user/documents/access" class="inline">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                             <input type="hidden" name="documentId" value="${doc.documentId}"/>
                             <input type="hidden" name="propertyId" value="${propertyId}"/>
                             <input type="hidden" name="action" value="updateLevel"/>
@@ -96,6 +98,7 @@
                             <span class="material-symbols-outlined text-[20px]">download</span>
                         </a>
                         <form method="post" action="${pageContext.request.contextPath}/user/documents/delete" class="inline" onsubmit="return confirm('Delete this document?')">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                             <input type="hidden" name="documentId" value="${doc.documentId}"/>
                             <input type="hidden" name="propertyId" value="${propertyId}"/>
                             <button type="submit" class="text-slate-400 hover:text-red-500 transition-colors" title="Delete">

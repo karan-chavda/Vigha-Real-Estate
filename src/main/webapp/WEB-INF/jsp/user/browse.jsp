@@ -26,7 +26,7 @@
                 <c:forEach var="p" items="${properties}">
                     <div class="bg-white dark:bg-surface-dark rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden card-hover animate-slide-up relative group">
                         <button onclick="toggleFav(${p.propertyId}, this)" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm flex items-center justify-center shadow-md hover:scale-110 transition-all">
-                            <span class="material-symbols-outlined text-lg text-slate-400">favorite</span>
+                            <span class="material-symbols-outlined text-lg ${favoriteIds.contains(p.propertyId) ? 'filled text-red-500' : 'text-slate-400'}">favorite</span>
                         </button>
                         <a href="${pageContext.request.contextPath}/user/browse/view?id=${p.propertyId}">
                             <div class="h-40 bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 relative flex items-center justify-center overflow-hidden">
@@ -41,19 +41,23 @@
                             </div>
                             <div class="p-4">
                                 <h3 class="font-bold text-slate-800 dark:text-white truncate">${p.propertyName}</h3>
-                                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1 truncate">
                                     <span class="material-symbols-outlined text-[14px]">location_on</span>
-                                    ${not empty p.villageName ? p.villageName : ''}<c:if test="${not empty p.districtName}">, ${p.districtName}</c:if>
+                                    ${p.locationDisplay}
                                 </p>
-                                <c:if test="${not empty p.areas && p.areas[0].totalPrice > 0}">
-                                    <p class="text-base font-extrabold text-primary mt-2">₹<fmt:formatNumber value="${p.areas[0].totalPrice}" pattern="#,##,##0"/></p>
-                                </c:if>
+                                <p class="text-base font-extrabold text-primary mt-2">${p.formattedPrice}
+                                    <c:if test="${p.negotiable}"><span class="text-[10px] text-slate-400 font-normal">Negotiable</span></c:if>
+                                </p>
                                 <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                                     <div class="flex items-center gap-1.5">
                                         <div class="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center text-[9px] font-bold text-primary">${p.ownerInitials}</div>
                                         <span class="text-xs text-slate-500">${p.ownerName}</span>
                                     </div>
-                                    <span class="status-badge status-active text-[10px]">Active</span>
+                                    <c:choose>
+                                        <c:when test="${p.status == 'ACTIVE'}"><span class="status-badge status-active text-[10px]">Active</span></c:when>
+                                        <c:when test="${p.status == 'SOLD'}"><span class="px-2.5 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full">Sold</span></c:when>
+                                        <c:otherwise><span class="px-2.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded-full">${p.status}</span></c:otherwise>
+                                    </c:choose>
                                 </div>
                             </div>
                         </a>

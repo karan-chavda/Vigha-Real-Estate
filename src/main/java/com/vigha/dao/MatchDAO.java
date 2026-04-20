@@ -10,16 +10,6 @@ import java.util.List;
 
 public class MatchDAO {
 
-    private static final String BASE_PROPERTY_SQL =
-            "SELECT p.*, lt.type_name, s.state_name, d.district_name, t.taluka_name, v.village_name, " +
-            "CONCAT(u.first_name,' ',u.last_name) as owner_name " +
-            "FROM properties p JOIN land_types lt ON p.land_type_id = lt.land_type_id " +
-            "JOIN users u ON p.user_id = u.user_id " +
-            "LEFT JOIN states s ON p.state_id = s.state_id " +
-            "LEFT JOIN districts d ON p.district_id = d.district_id " +
-            "LEFT JOIN talukas t ON p.taluka_id = t.taluka_id " +
-            "LEFT JOIN villages v ON p.village_id = v.village_id ";
-
     /**
      * Run matchmaking: for each active buy requirement, find matching properties.
      * Scoring: land_type=25%, location=30%, area=20%, budget=15%, features=10%
@@ -36,10 +26,10 @@ public class MatchDAO {
                 int reqId = reqRs.getInt("requirement_id");
                 int buyerUserId = reqRs.getInt("user_id");
                 int reqLandType = reqRs.getInt("land_type_id");
-                int reqState = reqRs.getInt("state_id");
-                int reqDistrict = reqRs.getInt("district_id");
-                int reqTaluka = reqRs.getInt("taluka_id");
-                int reqVillage = reqRs.getInt("village_id");
+                int reqCountry = reqRs.getInt("country_id");
+                int reqSp = reqRs.getInt("sp_id");
+                int reqCity = reqRs.getInt("city_id");
+                int reqLocality = reqRs.getInt("locality_id");
                 double minBudget = reqRs.getDouble("min_budget");
                 double maxBudget = reqRs.getDouble("max_budget");
                 double minArea = reqRs.getDouble("min_area");
@@ -54,8 +44,8 @@ public class MatchDAO {
                 }
 
                 // Find all active properties not owned by the buyer
-                String propSql = "SELECT p.property_id, p.land_type_id, p.state_id, p.district_id, p.taluka_id, p.village_id, " +
-                        "(SELECT SUM(pa.total_price) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_price, " +
+                String propSql = "SELECT p.property_id, p.land_type_id, p.country_id, p.sp_id, p.city_id, p.locality_id, " +
+                        "p.asking_price as total_price, " +
                         "(SELECT SUM(pa.area_value) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_area, " +
                         "(SELECT GROUP_CONCAT(pf.feature_id) FROM property_features pf WHERE pf.property_id = p.property_id) as prop_features " +
                         "FROM properties p WHERE p.status = 'ACTIVE' AND p.user_id != ?";
@@ -69,12 +59,12 @@ public class MatchDAO {
                         // Land type match (25%)
                         if (reqLandType > 0 && propRs.getInt("land_type_id") == reqLandType) score += 25;
 
-                        // Location match (30%) - cascading
+                        // Location match (30%) - cascading: locality > city > state > country
                         int locScore = 0;
-                        if (reqVillage > 0 && propRs.getInt("village_id") == reqVillage) locScore = 30;
-                        else if (reqTaluka > 0 && propRs.getInt("taluka_id") == reqTaluka) locScore = 22;
-                        else if (reqDistrict > 0 && propRs.getInt("district_id") == reqDistrict) locScore = 15;
-                        else if (reqState > 0 && propRs.getInt("state_id") == reqState) locScore = 8;
+                        if (reqLocality > 0 && propRs.getInt("locality_id") == reqLocality) locScore = 30;
+                        else if (reqCity > 0 && propRs.getInt("city_id") == reqCity) locScore = 22;
+                        else if (reqSp > 0 && propRs.getInt("sp_id") == reqSp) locScore = 15;
+                        else if (reqCountry > 0 && propRs.getInt("country_id") == reqCountry) locScore = 8;
                         score += locScore;
 
                         // Area match (20%)
@@ -132,17 +122,18 @@ public class MatchDAO {
     public List<MatchResult> findMatchesForBuyer(int userId) {
         List<MatchResult> list = new ArrayList<>();
         String sql = "SELECT m.*, br.preferred_name as req_name, p.property_name, p.property_id as pid, " +
-                "lt.type_name, s.state_name, d.district_name, v.village_name, " +
+                "lt.type_name, co.country_name, sp.sp_name, ci.city_name, lo.locality_name, " +
                 "CONCAT(u.first_name,' ',u.last_name) as owner_name, " +
-                "(SELECT SUM(pa.total_price) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_price " +
+                "p.asking_price as total_price, p.currency_symbol " +
                 "FROM matches m " +
                 "JOIN buy_requirements br ON m.requirement_id = br.requirement_id " +
                 "JOIN properties p ON m.property_id = p.property_id " +
                 "JOIN land_types lt ON p.land_type_id = lt.land_type_id " +
                 "JOIN users u ON p.user_id = u.user_id " +
-                "LEFT JOIN states s ON p.state_id = s.state_id " +
-                "LEFT JOIN districts d ON p.district_id = d.district_id " +
-                "LEFT JOIN villages v ON p.village_id = v.village_id " +
+                "LEFT JOIN countries co ON p.country_id = co.country_id " +
+                "LEFT JOIN states_provinces sp ON p.sp_id = sp.sp_id " +
+                "LEFT JOIN cities ci ON p.city_id = ci.city_id " +
+                "LEFT JOIN localities lo ON p.locality_id = lo.locality_id " +
                 "WHERE br.user_id = ? AND p.status = 'ACTIVE' " +
                 "ORDER BY m.match_score DESC";
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -156,17 +147,18 @@ public class MatchDAO {
     public List<MatchResult> findMatchesForSeller(int userId) {
         List<MatchResult> list = new ArrayList<>();
         String sql = "SELECT m.*, br.preferred_name as req_name, p.property_name, p.property_id as pid, " +
-                "lt.type_name, s.state_name, d.district_name, v.village_name, " +
+                "lt.type_name, co.country_name, sp.sp_name, ci.city_name, lo.locality_name, " +
                 "CONCAT(bu.first_name,' ',bu.last_name) as buyer_name, " +
-                "(SELECT SUM(pa.total_price) FROM property_areas pa WHERE pa.property_id = p.property_id) as total_price " +
+                "p.asking_price as total_price, p.currency_symbol " +
                 "FROM matches m " +
                 "JOIN buy_requirements br ON m.requirement_id = br.requirement_id " +
                 "JOIN properties p ON m.property_id = p.property_id " +
                 "JOIN land_types lt ON p.land_type_id = lt.land_type_id " +
                 "JOIN users bu ON br.user_id = bu.user_id " +
-                "LEFT JOIN states s ON p.state_id = s.state_id " +
-                "LEFT JOIN districts d ON p.district_id = d.district_id " +
-                "LEFT JOIN villages v ON p.village_id = v.village_id " +
+                "LEFT JOIN countries co ON p.country_id = co.country_id " +
+                "LEFT JOIN states_provinces sp ON p.sp_id = sp.sp_id " +
+                "LEFT JOIN cities ci ON p.city_id = ci.city_id " +
+                "LEFT JOIN localities lo ON p.locality_id = lo.locality_id " +
                 "WHERE p.user_id = ? AND p.status = 'ACTIVE' AND m.buyer_status = 'INTERESTED' " +
                 "ORDER BY m.match_score DESC";
         try (Connection conn = DBUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -220,13 +212,23 @@ public class MatchDAO {
         m.setPropertyName(rs.getString("property_name"));
         m.setReqName(rs.getString("req_name"));
         m.setLandTypeName(rs.getString("type_name"));
-        try { m.setStateName(rs.getString("state_name")); } catch (Exception ignored) {}
-        try { m.setDistrictName(rs.getString("district_name")); } catch (Exception ignored) {}
-        try { m.setVillageName(rs.getString("village_name")); } catch (Exception ignored) {}
+        try { m.setLocationDisplay(
+            buildLocation(rs.getString("locality_name"), rs.getString("city_name"),
+                          rs.getString("sp_name"), rs.getString("country_name"))); } catch (Exception ignored) {}
         try { m.setOwnerName(rs.getString("owner_name")); } catch (Exception ignored) {}
         m.setTotalPrice(rs.getDouble("total_price"));
+        try { m.setCurrencySymbol(rs.getString("currency_symbol")); } catch (Exception ignored) {}
         m.setCreatedAt(rs.getTimestamp("created_at"));
         return m;
+    }
+
+    private String buildLocation(String locality, String city, String state, String country) {
+        StringBuilder sb = new StringBuilder();
+        if (locality != null && !locality.isEmpty()) sb.append(locality);
+        if (city != null && !city.isEmpty()) { if (sb.length() > 0) sb.append(", "); sb.append(city); }
+        if (state != null && !state.isEmpty()) { if (sb.length() > 0) sb.append(", "); sb.append(state); }
+        if (country != null && !country.isEmpty()) { if (sb.length() > 0) sb.append(", "); sb.append(country); }
+        return sb.toString();
     }
 
     // Inner class for match result display
@@ -234,7 +236,10 @@ public class MatchDAO {
         private int matchId, requirementId, propertyId;
         private double matchScore, totalPrice;
         private String status, buyerStatus, sellerStatus;
-        private String propertyName, reqName, landTypeName, stateName, districtName, villageName, ownerName, buyerName;
+        private String propertyName, reqName, landTypeName;
+        private String locationDisplay;
+        private String ownerName, buyerName;
+        private String currencySymbol;
         private Timestamp createdAt;
 
         public int getMatchId() { return matchId; }
@@ -259,12 +264,15 @@ public class MatchDAO {
         public void setReqName(String reqName) { this.reqName = reqName; }
         public String getLandTypeName() { return landTypeName; }
         public void setLandTypeName(String landTypeName) { this.landTypeName = landTypeName; }
-        public String getStateName() { return stateName; }
-        public void setStateName(String stateName) { this.stateName = stateName; }
-        public String getDistrictName() { return districtName; }
-        public void setDistrictName(String districtName) { this.districtName = districtName; }
-        public String getVillageName() { return villageName; }
-        public void setVillageName(String villageName) { this.villageName = villageName; }
+        public String getLocationDisplay() { return locationDisplay; }
+        public void setLocationDisplay(String locationDisplay) { this.locationDisplay = locationDisplay; }
+        // Backward compat
+        public String getStateName() { return locationDisplay; }
+        public void setStateName(String s) { }
+        public String getDistrictName() { return null; }
+        public void setDistrictName(String s) { }
+        public String getVillageName() { return null; }
+        public void setVillageName(String s) { }
         public String getOwnerName() { return ownerName; }
         public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
         public String getBuyerName() { return buyerName; }
@@ -272,5 +280,14 @@ public class MatchDAO {
         public Timestamp getCreatedAt() { return createdAt; }
         public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
         public int getScorePercent() { return (int) Math.round(matchScore); }
+        public String getCurrencySymbol() { return currencySymbol != null ? currencySymbol : "₹"; }
+        public void setCurrencySymbol(String currencySymbol) { this.currencySymbol = currencySymbol; }
+        public String getFormattedPrice() {
+            if (totalPrice <= 0) return "Price on Request";
+            String sym = getCurrencySymbol();
+            if (totalPrice >= 10000000) return sym + " " + String.format("%.2f", totalPrice / 10000000) + " Cr";
+            if (totalPrice >= 100000) return sym + " " + String.format("%.2f", totalPrice / 100000) + " L";
+            return sym + " " + String.format("%,.0f", totalPrice);
+        }
     }
 }
